@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MannMitra — Mental Wellness for Youth</title>
+  <link rel="stylesheet" href="style.css" />
+
+  <script defer src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js"></script>
+  <script defer src="app.js"></script>
+</head>
+
+<body>
+  <!-- Animated starfield background -->
+  <canvas id="starfield" aria-hidden="true"></canvas>
+  <!-- Ambient background effects -->
+  <div class="bg">
+    <div class="orb orb1"></div>
+    <div class="orb orb2"></div>
+    <div class="orb orb3"></div>
+    <div class="gridGlow"></div>
+  </div>
+
+  <!-- Top Nav -->
+  <header class="topnav">
+    <div class="brand">
+      <div class="mark">MM</div>
+      <div class="brandText">
+        <div class="brandName">MannMitra</div>
+        <div class="brandTag">Private • Youth-first • India-ready</div>
+      </div>
+    </div>
+
+    <nav class="tabs" aria-label="Primary">
+      <button class="tab active" data-view="home">Home</button>
+      <button class="tab" data-view="chat">AI Chat</button>
+      <button class="tab" data-view="camera">Camera</button>
+      <button class="tab" data-view="tools">Tools</button>
+      <button class="tab" data-view="journal">Journal</button>
+      <button class="tab" data-view="resources">Resources</button>
+    </nav>
+
+    <div class="navActions">
+      <div class="toggle" id="toggleSave" role="button" tabindex="0" aria-label="Toggle local saving">
+        <div class="switch"></div>
+        <div class="toggleText">
+          <span class="muted">Local Save</span>
+          <strong id="saveLabel">ON</strong>
+        </div>
+      </div>
+
+      <button class="panic" id="panicBtn">🚨 Get Help</button>
+      <button class="btn danger" id="resetAppBtn">🧹 Reset App</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- HOME -->
+    <section class="view active" id="view-home">
+      <div class="hero">
+        <div class="heroLeft">
+          <div class="badgeRow">
+            <span class="badge">On-device</span>
+            <span class="badge">No upload</span>
+            <span class="badge">Crisis-aware</span>
+          </div>
+
+          <h1>
+            Your mental wellness buddy,
+            <span class="accent">built for students.</span>
+          </h1>
+
+          <p class="lead">
+            Share how you feel, get gentle support, learn coping skills, and build healthier habits.
+            This is a frontend demo — messages stay in your browser.
+          </p>
+
+          <div class="ctaRow">
+            <button class="btn primary" data-jump="chat">Start a conversation</button>
+            <button class="btn ghost" data-jump="tools">Try breathing tools</button>
+          </div>
+
+          <div class="quickStats">
+            <div class="stat">
+              <div class="statTop">
+                <span class="dot ok"></span>
+                <strong>Privacy-first</strong>
+              </div>
+              <p class="muted">Local storage toggle • Export anytime</p>
+            </div>
+            <div class="stat">
+              <div class="statTop">
+                <span class="dot info"></span>
+                <strong>Early guidance</strong>
+              </div>
+              <p class="muted">Tone + distress hints • Safe boundaries</p>
+            </div>
+            <div class="stat">
+              <div class="statTop">
+                <span class="dot warn"></span>
+                <strong>Student tools</strong>
+              </div>
+              <p class="muted">Breathing • Meditation • Journal</p>
+            </div>
+          </div>
+          <!-- Home Calendar -->
+          <div class="card glass homeCalCard" id="homeCalendarCard">
+            <div class="calHeader">
+              <div>
+                <h3>Calendar</h3>
+                <p class="muted small">Tap a date to see your check-ins (local).</p>
+              </div>
+              <div class="calNav">
+                <button class="iconBtn calBtn" id="calPrev" aria-label="Previous month">◀</button>
+                <button class="iconBtn calBtn" id="calToday">Today</button>
+                <button class="iconBtn calBtn" id="calNext" aria-label="Next month">▶</button>
+              </div>
+            </div>
+
+            <div class="calWeekdays" aria-hidden="true">
+              <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+            </div>
+
+            <div class="calGrid" id="calGrid"></div>
+
+            <div class="calInfo" id="calInfo">
+              <div class="muted">Select a date to see summary.</div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="heroRight">
+          <div class="card glass ringCard">
+            <div class="ringHeader">
+              <div>
+                <h3>Today’s Check-in</h3>
+                <p class="muted">Move the slider and save your mood.</p>
+              </div>
+              <div class="chip" id="moodChip">Okay • 55</div>
+            </div>
+
+            <div class="ringWrap">
+              <svg viewBox="0 0 120 120" class="ring">
+                <defs>
+                  <linearGradient id="rg" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#7C5CFF" />
+                    <stop offset="1" stop-color="#00E5FF" />
+                  </linearGradient>
+                </defs>
+                <circle class="ringBg" cx="60" cy="60" r="46"></circle>
+                <circle class="ringFg" id="ringFg" cx="60" cy="60" r="46"></circle>
+              </svg>
+
+              <div class="ringCenter">
+                <div class="ringValue" id="moodScore">55</div>
+                <div class="ringLabel" id="moodWord">Okay</div>
+              </div>
+            </div>
+
+            <input id="moodSlider" class="slider" type="range" min="0" max="100" value="55" />
+
+            <div class="tagRow" id="moodTags">
+              <button class="tag">Stressed</button>
+              <button class="tag">Anxious</button>
+              <button class="tag">Low</button>
+              <button class="tag">Tired</button>
+              <button class="tag">Overwhelmed</button>
+              <button class="tag">Hopeful</button>
+            </div>
+
+            <div class="row">
+              <button class="btn primary" id="saveCheckin">Save Check-in</button>
+              <button class="btn soft" id="quickGround">60s Grounding</button>
+            </div>
+
+            <div class="miniNote" id="checkinNote">
+              Tip: Try <b>4–4–6 breathing</b> for 2 minutes when you feel tense.
+            </div>
+          </div>
+
+          <div class="card glass chartCard">
+            <div class="chartHeader">
+              <h3>Weekly Mood Trend</h3>
+              <div class="chartActions">
+                <button class="btn tiny" id="exportData">Export</button>
+                <button class="btn tiny danger" id="clearData">Clear</button>
+              </div>
+            </div>
+            <canvas id="moodChart" width="520" height="210" aria-label="Mood chart"></canvas>
+            <p class="muted small">Stored locally when Local Save is ON.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="sectionTitle">
+        <h2>What you can do here</h2>
+        <p class="muted">A clean workflow designed for speed and comfort.</p>
+      </div>
+
+      <div class="featureGrid">
+        <button class="feature" data-jump="chat">
+          <div class="fIcon">💬</div>
+          <div>
+            <h4 class="muted">AI Chat Support</h4>
+            <p class="muted">Tone + distress hints, coping steps, and boundaries.</p>
+          </div>
+        </button>
+
+        <button class="feature" data-jump="camera">
+          <div class="fIcon">📷</div>
+          <div>
+            <h4 class="muted">Camera Check</h4>
+            <p class="muted">Permission-based camera module + snapshot (local).</p>
+          </div>
+        </button>
+
+        <button class="feature" data-jump="tools">
+          <div class="fIcon">🫁</div>
+          <div>
+            <h4 class="muted">Breathing & Meditation</h4>
+            <p class="muted">Interactive breathing, meditation timer, grounding.</p>
+          </div>
+        </button>
+
+        <button class="feature" data-jump="journal">
+          <div class="fIcon">📓</div>
+          <div>
+            <h4 class="muted">Journaling</h4>
+            <p class="muted">Write privately, track mood, export entries.</p>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- CHAT -->
+    <section class="view" id="view-chat">
+      <div class="twoCol">
+        <div class="card glass chatCard">
+          <div class="chatTop">
+            <div>
+              <h2>AI Chat</h2>
+              <p class="muted">Frontend demo analysis. Not a replacement for professional care.</p>
+            </div>
+            <div class="chipRow">
+              <span class="chip" id="sentimentChip">Sentiment: —</span>
+              <span class="chip" id="toneChip">Tone: —</span>
+              <span class="chip" id="riskChip">Risk: —</span>
+            </div>
+          </div>
+
+          <div class="chatStream" id="chatBox" aria-label="Chat messages"></div>
+
+          <div class="suggestRow">
+            <button class="pill" data-quick="I feel stressed about exams and my future.">Exam stress</button>
+            <button class="pill" data-quick="I can’t focus and I feel tired all day.">Low energy</button>
+            <button class="pill" data-quick="I feel lonely even around people.">Lonely</button>
+            <button class="pill" data-quick="Help me calm down right now.">Calm now</button>
+          </div>
+
+          <form id="chatForm" class="composer">
+            <input id="chatInput" type="text" placeholder="Type your feelings here…" autocomplete="off" />
+            <button class="btn primary" type="submit">Send</button>
+          </form>
+        </div>
+
+        <div class="stack">
+          <div class="card glass">
+            <h3>Live Insights</h3>
+            <div class="meter">
+              <div class="mLabel"><span>Stress</span><strong id="stressNum">0</strong></div>
+              <div class="mBar">
+                <div class="mFill" id="stressFill"></div>
+              </div>
+            </div>
+            <div class="meter">
+              <div class="mLabel"><span>Anxiety</span><strong id="anxietyNum">0</strong></div>
+              <div class="mBar">
+                <div class="mFill" id="anxietyFill"></div>
+              </div>
+            </div>
+            <div class="meter">
+              <div class="mLabel"><span>Low Mood</span><strong id="lowMoodNum">0</strong></div>
+              <div class="mBar">
+                <div class="mFill" id="lowMoodFill"></div>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <h4>Try next</h4>
+            <ul class="tips" id="chatTips"></ul>
+
+            <div class="divider"></div>
+            <button class="btn soft" id="openCbt">CBT Mini (Reframe)</button>
+
+            <div class="cbtBox" id="cbtBox">
+              <input id="cbtThought" type="text" placeholder="Write a stressful thought…" />
+              <button class="btn primary" id="cbtRun">Reframe</button>
+              <div class="cbtResult" id="cbtResult"></div>
+            </div>
+          </div>
+
+          <div class="card glass">
+            <h3>Quick Reset</h3>
+            <p class="muted">1-minute grounding using 5-4-3-2-1.</p>
+            <button class="btn primary" id="groundingBtn">Start Grounding</button>
+            <div class="miniNote" id="groundingSteps"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CAMERA -->
+    <section class="view" id="view-camera">
+      <div class="twoCol">
+        <div class="card glass">
+          <div class="camTop">
+            <div>
+              <h2>Camera Check</h2>
+              <p class="muted">
+                Permission-based camera. Expression indicator is a lightweight demo (not ML).
+              </p>
+            </div>
+            <div class="row">
+              <button class="btn primary" id="startCamera">Start</button>
+              <button class="btn danger" id="stopCamera">Stop</button>
+              <button class="btn soft" id="snapPhoto">Snapshot</button>
+            </div>
+          </div>
+
+          <div class="camStage">
+            <video id="video" autoplay playsinline muted></video>
+            <canvas id="overlay" width="1280" height="720"></canvas>
+
+            <div class="camHud">
+              <div class="camChip">
+                <span class="muted small">Indicator</span>
+                <strong id="exprLabel">—</strong>
+              </div>
+              <div class="camChip">
+                <span class="muted small">Confidence</span>
+                <strong id="exprConf">—</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="miniNote">
+            Your camera stays in your browser. Stop anytime.
+          </div>
+        </div>
+
+        <div class="stack">
+          <div class="card glass">
+            <h3>Camera Signals</h3>
+            <p class="muted small">On-device signals (not emotion diagnosis).</p>
+
+            <div class="signals">
+              <div class="sig">
+                <div class="sigTop"><span class="muted">Face</span><b id="sigFace">—</b></div>
+                <div class="sigBar">
+                  <div class="sigFill" id="sigFaceFill"></div>
+                </div>
+              </div>
+
+              <div class="sig">
+                <div class="sigTop"><span class="muted">Smile</span><b id="sigSmile">—</b></div>
+                <div class="sigBar">
+                  <div class="sigFill" id="sigSmileFill"></div>
+                </div>
+              </div>
+
+              <div class="sig">
+                <div class="sigTop"><span class="muted">Eye openness</span><b id="sigEyes">—</b></div>
+                <div class="sigBar">
+                  <div class="sigFill" id="sigEyesFill"></div>
+                </div>
+              </div>
+
+              <div class="sig">
+                <div class="sigTop"><span class="muted">Attention</span><b id="sigAttention">—</b></div>
+                <div class="sigBar">
+                  <div class="sigFill" id="sigAttentionFill"></div>
+                </div>
+              </div>
+
+              <div class="sig">
+                <div class="sigTop"><span class="muted">Lighting</span><b id="sigLight">—</b></div>
+                <div class="sigBar">
+                  <div class="sigFill" id="sigLightFill"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="row">
+              <button class="btn soft" id="calibrateBtn">Calibrate</button>
+              <button class="btn primary" id="wellnessTipBtn">Get a tip</button>
+            </div>
+
+            <div class="miniNote" id="cameraTipBox">
+              Tip will appear here based on signals (face present, light, blink, etc.)
+            </div>
+          </div>
+
+          <div class="card glass">
+            <h3>Snapshot</h3>
+            <img id="snapshot" class="snap hidden" alt="Snapshot preview" />
+            <div class="row" style="margin-top:10px;">
+              <button class="btn tiny" id="saveSnapBtn">Save Snapshot</button>
+              <button class="btn tiny danger" id="clearSnapBtn">Clear</button>
+            </div>
+            <p class="muted small">Stored locally only if Local Save is ON.</p>
+          </div>
+        </div>
+
+
+        <div class="card glass">
+          <h3>Small ways to feel better</h3>
+          <ul class="tips">
+            <li>Relax shoulders and unclench jaw.</li>
+            <li>Look far away for 20 seconds to reduce eye strain.</li>
+            <li>Try 4 in, 6 out breathing for 1 minute.</li>
+          </ul>
+          <button class="btn soft" data-jump="tools">Open Tools</button>
+        </div>
+      </div>
+      </div>
+    </section>
+
+    <!-- TOOLS -->
+    <section class="view" id="view-tools">
+      <div class="toolsGrid">
+        <div class="card glass">
+          <h2>Breathing Coach</h2>
+          <p class="muted">Pick a pattern and follow the animation.</p>
+
+          <div class="formRow">
+            <label>
+              Pattern
+              <select id="breathPattern">
+                <option value="4,4,6">Calm (4–4–6)</option>
+                <option value="4,7,8">Sleep (4–7–8)</option>
+                <option value="5,0,5">Balance (5–5)</option>
+                <option value="6,2,6">Steady (6–2–6)</option>
+              </select>
+            </label>
+
+            <label>
+              Rounds
+              <input id="breathRounds" type="number" min="1" max="20" value="6" />
+            </label>
+          </div>
+
+          <div class="row">
+            <button class="btn primary" id="breathStart">Start</button>
+            <button class="btn soft" id="breathPause">Pause</button>
+            <button class="btn danger" id="breathReset">Reset</button>
+          </div>
+
+          <div class="breathStage">
+            <div class="breathOrb" id="breathCircle">
+              <div class="bTxt">
+                <div class="bPhase" id="breathPhase">Ready</div>
+                <div class="muted small" id="breathCounter">—</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="miniNote">If you feel dizzy, stop and breathe normally.</div>
+        </div>
+
+        <div class="card glass">
+          <h2>Meditation Timer</h2>
+          <p class="muted">Timer + soft bell (WebAudio).</p>
+
+          <div class="formRow">
+            <label>
+              Duration (min)
+              <input id="medMinutes" type="number" min="1" max="60" value="10" />
+            </label>
+
+            <label class="check">
+              <input id="medBell" type="checkbox" checked />
+              <span>Bell start/end</span>
+            </label>
+          </div>
+
+          <div class="row">
+            <button class="btn primary" id="medStart">Start</button>
+            <button class="btn soft" id="medPause">Pause</button>
+            <button class="btn danger" id="medReset">Reset</button>
+          </div>
+
+          <div class="timer" id="medDisplay">10:00</div>
+          <p class="muted small" id="medHint">Sit comfortably. Follow your breath.</p>
+
+          <div class="divider"></div>
+
+          <div class="guidedGrid">
+            <button class="pill guided" data-guided="body">Body scan</button>
+            <button class="pill guided" data-guided="focus">Focus</button>
+            <button class="pill guided" data-guided="kindness">Kindness</button>
+            <button class="pill guided" data-guided="sleep">Sleep</button>
+          </div>
+          <div class="miniNote" id="guidedBox"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- JOURNAL -->
+    <section class="view" id="view-journal">
+      <div class="twoCol">
+        <div class="card glass">
+          <h2>Private Journal</h2>
+          <p class="muted">Write freely — export anytime.</p>
+
+          <label class="field">
+            Title
+            <input id="jrTitle" type="text" placeholder="e.g., Tough day at college" />
+          </label>
+
+          <label class="field">
+            Mood (0–100)
+            <input id="jrMood" class="slider" type="range" min="0" max="100" value="50" />
+            <div class="row spread">
+              <span class="chip" id="jrMoodWord">Okay</span>
+              <span class="chip" id="jrMoodScore">50</span>
+            </div>
+          </label>
+
+          <label class="field">
+            Tags (comma separated)
+            <input id="jrTags" type="text" placeholder="exams, friends, anxiety" />
+          </label>
+
+          <label class="field">
+            Entry
+            <textarea id="jrBody" rows="7" placeholder="Write what’s on your mind…"></textarea>
+          </label>
+
+          <div class="row">
+            <button class="btn primary" id="jrSave">Save Entry</button>
+            <button class="btn soft" id="jrClear">Clear</button>
+          </div>
+
+          <div class="miniNote">Entries stay local if Local Save is ON.</div>
+        </div>
+
+        <div class="card glass">
+          <div class="row spread">
+            <div>
+              <h3>Entries</h3>
+              <p class="muted small">Newest first</p>
+            </div>
+            <div class="row">
+              <button class="btn tiny" id="jrExport">Export</button>
+              <button class="btn tiny danger" id="jrDeleteAll">Delete All</button>
+            </div>
+          </div>
+
+          <div class="entryList" id="entryList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESOURCES -->
+    <section class="view" id="view-resources">
+      <div class="twoCol">
+        <div class="card glass">
+          <h2>Resources (India)</h2>
+          <p class="muted">If you feel unsafe or about to self-harm, seek urgent help immediately.</p>
+
+          <div class="hotlineGrid">
+            <div class="hotline">
+              <div class="hTop">Emergency</div>
+              <div class="hNum">112</div>
+              <p class="muted small">India emergency number</p>
+            </div>
+            <div class="hotline">
+              <div class="hTop">KIRAN</div>
+              <div class="hNum">1800-599-0019</div>
+              <p class="muted small">National mental health helpline</p>
+            </div>
+            <div class="hotline">
+              <div class="hTop">Trusted person</div>
+              <div class="hNum">Call someone</div>
+              <p class="muted small">Friend • parent • mentor • counselor</p>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <h3>Learning Library</h3>
+          <div class="library" id="library"></div>
+        </div>
+
+        <div class="card glass">
+          <h3>Boundaries</h3>
+          <ul class="tips">
+            <li>This app doesn’t provide medical diagnosis.</li>
+            <li>It offers support, coping tools, and resource guidance.</li>
+            <li>In crisis, it encourages immediate real-world help.</li>
+          </ul>
+
+          <div class="divider"></div>
+
+          <h3>Feedback</h3>
+          <textarea id="feedback" rows="5" placeholder="What should we improve?"></textarea>
+          <button class="btn primary" id="saveFeedback">Save Feedback</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Help Modal -->
+  <div class="modal" id="helpModal" aria-hidden="true">
+    <div class="modalCard">
+      <div class="row spread">
+        <div>
+          <h3>Get Help Now</h3>
+          <p class="muted">If you’re in danger, contact emergency services or a trusted person.</p>
+        </div>
+        <button class="iconBtn" data-close="helpModal">✕</button>
+      </div>
+
+      <div class="hotlineGrid">
+        <div class="hotline">
+          <div class="hTop">Emergency</div>
+          <div class="hNum">112</div>
+        </div>
+        <div class="hotline">
+          <div class="hTop">KIRAN</div>
+          <div class="hNum">1800-599-0019</div>
+        </div>
+      </div>
+
+      <div class="row right">
+        <button class="btn soft" data-close="helpModal">Close</button>
+        <button class="btn primary" id="openResources">Open Resources</button>
+      </div>
+    </div>
+  </div>
+</body>
+
+</html>
